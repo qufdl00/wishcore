@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>wish core</title>
+
+<!-- 귀여운 폰트 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cute+Font&family=Jua&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --dot:#a6dcff;
+    --paper:#fff;
+    --ink:#5b6475;
+  }
+
+  html,body{
+    height:100%; margin:0; overflow:hidden;
+    background:#eaf3ff;
+    display:flex; align-items:center; justify-content:center;
+    -webkit-font-smoothing:antialiased;
+    font-family:'Cute Font','Jua','Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+  }
+
+  .dot-layer{
+    position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image:
+      radial-gradient(var(--dot) 2px, transparent 2px),
+      radial-gradient(var(--dot) 1px, transparent 1px);
+    background-size:26px 26px, 13px 13px;
+    opacity:.8;
+    animation: floatdots 40s linear infinite;
+  }
+  @keyframes floatdots{ to{ background-position:0 400px, 0 200px; } }
+
+  .sets{
+    position:fixed;
+    top:45%; left:50%;
+    transform:translate(-50%,-50%);
+    display:flex; align-items:center; justify-content:center;
+    gap:clamp(80px, 20vw, 200px);
+    z-index:2;
+    animation: floaty 6s ease-in-out infinite;
+  }
+  @keyframes floaty{
+    0%,100%{ transform:translate(-50%,-50%) translateY(0); }
+    50%{ transform:translate(-50%,-50%) translateY(-10px); }
+  }
+
+  .angel{
+    position:relative;
+    width:min(320px,60vw);
+    display:flex; align-items:center; justify-content:center;
+    pointer-events:none;
+  }
+
+  .angel canvas{
+    width:110px; height:auto;
+    flex-shrink:0;
+  }
+  .angel .wingL{ margin-right:-28px; }
+  .angel .wingR{ margin-left:-28px; }
+
+  .envelope{
+    pointer-events:auto;
+    width:min(130px,24vw);
+    aspect-ratio:4/3;
+    cursor:pointer;
+    filter:drop-shadow(0 6px 10px rgba(90,100,140,.15));
+    transition:transform .25s ease;
+    outline:none; -webkit-tap-highlight-color:transparent;
+    z-index:3;
+  }
+  .envelope:hover{ transform:translateY(-2px); }
+
+  .flap{
+    transform-box:fill-box;
+    transform-origin:50% 25%;
+    transition:transform .35s cubic-bezier(.22,1,.36,1);
+  }
+
+  .letter{
+    position:absolute; left:50%; top:0;
+    transform:translateX(-50%) translateY(40px) scale(.98);
+    width:min(430px,90vw); max-width:520px;
+    height:340px;
+    overflow-y:auto;
+    background:var(--paper);
+    border-radius:18px;
+    box-shadow:0 18px 40px rgba(30,55,90,.17),
+               inset 0 0 0 1px rgba(150,160,200,.18);
+    padding:22px 22px 24px;
+    line-height:1.6; color:var(--ink);
+    opacity:0; pointer-events:none;
+    transition:transform .35s cubic-bezier(.22,1,.36,1), opacity .25s ease;
+    background-image:linear-gradient(to bottom, rgba(185,194,255,.24) 1px, transparent 1px);
+    background-size:100% 28px;
+    z-index:5;
+    white-space:pre-line;
+  }
+  .letter::-webkit-scrollbar{ width:6px; }
+  .letter::-webkit-scrollbar-thumb{ background:#d3daf5; border-radius:3px; }
+  .letter:before{
+    content:"";
+    position:absolute; inset:0; border-radius:18px;
+    background:radial-gradient(120px 40px at 50% 0, rgba(233,238,255,.55), transparent 70%);
+    pointer-events:none;
+  }
+  .letter .head{
+    display:flex; align-items:center; gap:8px; margin-bottom:10px;
+    font-weight:700; font-size:20px;
+  }
+  .letter .badge{
+    width:18px; height:18px; border-radius:50%;
+    background:conic-gradient(from 0deg,#b5c4ff,#d9e0ff,#b5c4ff);
+    box-shadow:0 0 0 1px rgba(90,100,140,.18) inset;
+  }
+  .letter .close{
+    margin-left:auto; border:none; background:#f2f5ff;
+    color:#5b6475; border-radius:10px;
+    font-family:'Cute Font','Jua','Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+    font-size:16px; line-height:1;
+    padding:6px 12px; cursor:pointer;
+    box-shadow:inset 0 0 0 1px rgba(140,150,190,.22);
+    outline:none;
+  }
+
+  .angel.open .flap{ transform:rotateX(172deg); }
+  .angel.open .letter{
+    transform:translateX(-50%) translateY(-90px) scale(1);
+    opacity:1; pointer-events:auto;
+  }
+
+  @media (max-width:480px){
+    .angel.open .letter{ transform:translateX(-50%) translateY(-70px) scale(1); height:300px; }
+  }
+
+  /* 뒤로가기 버튼 */
+  .back-btn{
+    position:fixed; top:14px; left:14px;
+    display:inline-flex; align-items:center; gap:8px;
+    padding:10px 14px;
+    background:#fff;
+    color:#5b6475;
+    border-radius:14px;
+    cursor:pointer;
+    z-index:20;
+    font-family:'Cute Font','Jua','Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+    font-weight:700;
+    font-size:18px;
+    border:none; outline:none;
+    box-shadow:
+      0 2px 4px rgba(25,35,70,.06),
+      0 10px 16px rgba(25,35,70,.10),
+      0 18px 36px rgba(25,35,70,.08),
+      inset 0 0 0 1px rgba(150,160,200,.20);
+    transition:transform .15s ease;
+  }
+  .back-btn:hover{ transform:translateY(-1px); }
+  .back-btn svg{ width:18px; height:18px; flex:0 0 18px; }
+</style>
+</head>
+<body>
+  <div class="dot-layer"></div>
+
+  <!-- 🧁 뒤로가기 버튼 -->
+  <button class="back-btn" id="backBtn" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M14.5 5L8 11.5L14.5 18" fill="none" stroke="#8a93ab" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span>뒤로가기</span>
+  </button>
+
+  <audio id="wishAudio" src="song.mp3" preload="auto"></audio>
+
+  <div class="sets">
+    <div class="angel" id="angelL">
+      <canvas class="wingL" width="160" height="130"></canvas>
+      <svg class="envelope" viewBox="0 0 160 120">
+        <rect x="8" y="24" width="144" height="88" rx="10" fill="#fff"
+              stroke="#c9ced6" stroke-width="2.4" stroke-dasharray="1 5" stroke-linecap="round"/>
+        <g class="flap">
+          <path d="M8 28 L80 4 L152 28 V28 H8 Z"
+                fill="#fff" stroke="#c9ced6" stroke-width="2.4"
+                stroke-dasharray="1 5" stroke-linecap="round"/>
+          <circle cx="80" cy="24" r="4.2" fill="#dfe6ff" stroke="#c2cae8" stroke-width="1.2"/>
+        </g>
+        <path d="M8 28 L80 80 L152 28" fill="none"
+              stroke="#c9ced6" stroke-width="2.4" stroke-dasharray="1 5" stroke-linecap="round"/>
+      </svg>
+      <canvas class="wingR" width="160" height="130"></canvas>
+      <section class="letter">
+        <div class="head">
+          <span class="badge"></span>
+          <span>From. 듀듀</span>
+          <button class="close" type="button">닫기</button>
+        </div>
+        Q. 본인이 생각하는 위시 코어란? …
+      </section>
+    </div>
+
+    <div class="angel" id="angelR">
+      <canvas class="wingL" width="160" height="130"></canvas>
+      <svg class="envelope" viewBox="0 0 160 120">
+        <rect x="8" y="24" width="144" height="88" rx="10" fill="#fff"
+              stroke="#c9ced6" stroke-width="2.4" stroke-dasharray="1 5" stroke-linecap="round"/>
+        <g class="flap">
+          <path d="M8 28 L80 4 L152 28 V28 H8 Z"
+                fill="#fff" stroke="#c9ced6" stroke-width="2.4"
+                stroke-dasharray="1 5" stroke-linecap="round"/>
+          <circle cx="80" cy="24" r="4.2" fill="#dfe6ff" stroke="#c2cae8" stroke-width="1.2"/>
+        </g>
+        <path d="M8 28 L80 80 L152 28" fill="none"
+              stroke="#c9ced6" stroke-width="2.4" stroke-dasharray="1 5" stroke-linecap="round"/>
+      </svg>
+      <canvas class="wingR" width="160" height="130"></canvas>
+      <section class="letter">
+        <div class="head">
+          <span class="badge"></span>
+          <span>From. 애옹</span>
+          <button class="close" type="button">닫기</button>
+        </div>
+        Q. 본인이 생각하는 위시 코어란? …
+      </section>
+    </div>
+  </div>
+
+<script>
+function drawWing(canvas, flip=false){
+  const ctx=canvas.getContext("2d");
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.save();
+  if(flip){ ctx.scale(-1,1); ctx.translate(-canvas.width,0); }
+  ctx.beginPath();
+  ctx.moveTo(0,60);
+  ctx.bezierCurveTo(-40,10,60,-10,150,20);
+  ctx.bezierCurveTo(110,30,90,50,120,65);
+  ctx.bezierCurveTo(80,60,70,85,110,95);
+  ctx.bezierCurveTo(70,100,55,110,30,115);
+  ctx.bezierCurveTo(0,110,-15,95,0,60);
+  ctx.closePath();
+  ctx.fillStyle="#fff"; ctx.fill();
+  ctx.setLineDash([1,5]);
+  ctx.lineDashOffset=.5;
+  ctx.strokeStyle="#c9ced6"; ctx.lineWidth=2.6; ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle="#bfc5d0"; ctx.lineWidth=1.8;
+  ctx.beginPath();
+  ctx.moveTo(40,50); ctx.quadraticCurveTo(80,40,120,50);
+  ctx.moveTo(30,70); ctx.quadraticCurveTo(80,65,130,80);
+  ctx.moveTo(25,85); ctx.quadraticCurveTo(80,85,120,95); ctx.stroke();
+  ctx.restore();
+}
+
+document.querySelectorAll('.angel').forEach(angel=>{
+  drawWing(angel.querySelector('.wingL'), true);
+  drawWing(angel.querySelector('.wingR'), false);
+});
+
+const audio=document.getElementById('wishAudio');
+function anyOpen(){ return document.querySelectorAll('.angel.open').length>0; }
+function setup(id){
+  const el=document.getElementById(id);
+  const env=el.querySelector('.envelope');
+  const closeBtn=el.querySelector('.close');
+  const letter=el.querySelector('.letter');
+  function open(){
+    el.classList.add('open');
+    letter.setAttribute('aria-hidden','false');
+    if(audio.paused){ audio.play().catch(()=>{}); }
+  }
+  function closeIt(){
+    el.classList.remove('open');
+    letter.setAttribute('aria-hidden','true');
+    requestAnimationFrame(()=>{
+      if(!anyOpen()){ audio.pause(); audio.currentTime=0; }
+    });
+  }
+  env.addEventListener('click',()=>el.classList.contains('open')?closeIt():open());
+  closeBtn.addEventListener('click',closeIt);
+}
+setup('angelL');
+setup('angelR');
+
+/* 🚪 뒤로가기 버튼 → 창 닫기 */
+document.getElementById('backBtn').addEventListener('click',()=>{
+  window.close();
+});
+</script>
+</body>
+</html>
+
